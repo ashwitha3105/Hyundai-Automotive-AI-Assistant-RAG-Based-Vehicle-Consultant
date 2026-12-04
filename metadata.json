@@ -1,0 +1,6 @@
+{
+  "name": "Hyundai Automotive AI Assistant",
+  "description": "Enterprise RAG-powered automotive intelligence assistant for Hyundai brochure analysis, variant comparisons, and evidence-based vehicle recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

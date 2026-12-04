@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --hyundai-navy: #002c5f;
+    --hyundai-blue: #0057b8;
+    --hyundai-sky: #0284c7;
+    --surface-canvas: #f8fafc;
+    --surface-card: #ffffff;
+    --border-hairline: #e2e8f0;
+  }
+
+  html,
+  body {
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--surface-canvas);
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  code,
+  pre,
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown-prose h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #002c5f;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-prose h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 0.875rem;
+  margin-bottom: 0.375rem;
+}
+
+.markdown-prose p {
+  margin-bottom: 0.5rem;
+  line-height: 1.65;
+  color: #334155;
+}
+
+.markdown-prose ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 0.625rem;
+}
+
+.markdown-prose li {
+  margin-bottom: 0.25rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.markdown-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+  border: 1px solid #e2e8f0;
+}
+
+.markdown-prose th {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.markdown-prose td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+  color: #334155;
+}
+
+.markdown-prose blockquote {
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  color: #475569;
+  margin: 0.625rem 0;
+}
