@@ -85,7 +85,7 @@ def _to_citations(chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     seen = set()
     citations = []
     for c in chunks:
-        key = (c["documentId"], c["pageNumber"], c["chunkIndex"])
+        key = (c["documentId"], c["pageNumber"])
         if key in seen:
             continue
         seen.add(key)
@@ -184,6 +184,11 @@ async def run_rag_pipeline(
             "is_retrieval_only": not llm_res["used_external_llm"],
             "notice": llm_res.get("notice"),
             "sources": _to_citations(combined),
+            "comparison_data": {
+                "vehicleA": comp["vehicleA"],
+                "vehicleB": comp["vehicleB"],
+                "rows": comp["rows"],
+            },
         }
 
     if intent == "variant_comparison":
@@ -235,10 +240,15 @@ async def run_rag_pipeline(
             "is_retrieval_only": not llm_res["used_external_llm"],
             "notice": llm_res.get("notice"),
             "sources": _to_citations(all_chunks),
+            "recommendation_data": {
+                "recommendedModel": rec["recommendedModel"],
+                "candidates": rec["candidates"],
+                "missingRequirements": rec["missingRequirements"],
+            },
         }
 
     scope = models if models else ([vehicle_filter] if vehicle_filter and vehicle_filter != "All" else None)
-    chunks = retrieve_relevant_chunks(user_id, query, scope)
+    chunks = retrieve_relevant_chunks(user_id, query, scope, top_k=12 if scope else 8)
     if not chunks:
         return {
             "answer": "The uploaded brochures do not provide sufficient information to answer this accurately.",

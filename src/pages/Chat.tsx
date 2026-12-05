@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Edit2, MessageSquarePlus, RotateCcw, Trash2 } from 'lucide-react';
+import { Edit2, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { ChatInput } from '../components/chat/ChatInput';
@@ -10,7 +10,7 @@ import { vehicleService } from '../services/vehicleService';
 import { formatDate } from '../utils/formatDate';
 
 export default function Chat() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     sessions,
     activeSessionId,
@@ -25,12 +25,15 @@ export default function Chat() {
     sendMessage,
     renameSession,
     deleteSession,
+    clearConversation,
   } = useChat();
 
   const [availableModels, setAvailableModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState('All');
+  const [sessionSearch, setSessionSearch] = useState('');
   const [renameTarget, setRenameTarget] = useState<{ id: number; title: string } | null>(null);
   const [renameInput, setRenameInput] = useState('');
+  const lastDispatchedPromptRef = useRef<string | null>(null);
 
   useEffect(() => {
     const paramId = Number(searchParams.get('session'));
@@ -38,6 +41,17 @@ export default function Chat() {
       void selectSession(paramId);
     }
   }, [searchParams, activeSessionId, selectSession]);
+
+  useEffect(() => {
+    const promptParam = searchParams.get('prompt');
+    if (promptParam && promptParam.trim() && lastDispatchedPromptRef.current !== promptParam) {
+      lastDispatchedPromptRef.current = promptParam;
+      const cleanParams = new URLSearchParams(searchParams);
+      cleanParams.delete('prompt');
+      setSearchParams(cleanParams, { replace: true });
+      void sendMessage(promptParam.trim(), selectedModel);
+    }
+  }, [searchParams, setSearchParams, sendMessage, selectedModel]);
 
   useEffect(() => {
     let active = true;
@@ -60,36 +74,61 @@ export default function Chat() {
     setRenameTarget(null);
   };
 
+  const filteredSessions = sessionSearch.trim()
+    ? sessions.filter((s) => s.title.toLowerCase().includes(sessionSearch.trim().toLowerCase()))
+    : sessions;
+
   return (
     <div className="rounded-xl bg-white border border-slate-200 overflow-hidden flex flex-col lg:flex-row h-[calc(100vh-9.5rem)] min-h-[560px]">
-      <aside className="w-full lg:w-72 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 flex flex-col shrink-0 max-h-56 lg:max-h-none">
-        <div className="p-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
-          <Button variant="primary" size="sm" className="flex-1" onClick={startNewChat}>
-            <MessageSquarePlus className="w-4 h-4" />
-            <span>New Chat</span>
-          </Button>
-          {activeSessionId && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={startNewChat}
-              title="Clear active conversation"
-              aria-label="Clear conversation"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
+      <aside className="w-full lg:w-72 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70 flex flex-col shrink-0 max-h-60 lg:max-h-none">
+        <div className="p-3.5 border-b border-slate-200 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="primary" size="sm" className="flex-1" onClick={startNewChat}>
+              <MessageSquarePlus className="w-4 h-4" />
+              <span>New Chat</span>
             </Button>
+            {activeSessionId && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void clearConversation()}
+                title="Clear active conversation messages"
+                aria-label="Clear conversation"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </Button>
+            )}
+          </div>
+
+          {sessions.length > 0 && (
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <label htmlFor="chat-history-search" className="sr-only">
+                Filter consultations
+              </label>
+              <input
+                id="chat-history-search"
+                type="text"
+                value={sessionSearch}
+                onChange={(e) => setSessionSearch(e.target.value)}
+                placeholder="Filter consultations..."
+                className="w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2.5 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0057B8]"
+              />
+            </div>
           )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-2 space-y-1">
           {loadingSessions ? (
             <p className="text-xs text-slate-500 p-3">Loading chat history...</p>
-          ) : sessions.length === 0 ? (
+          ) : filteredSessions.length === 0 ? (
             <p className="text-xs text-slate-500 p-3">
-              No saved chats yet. Ask a question to start a session.
+              {sessions.length === 0
+                ? 'No saved chats yet. Ask a question to start a session.'
+                : 'No consultations match that search.'}
             </p>
           ) : (
-            sessions.map((session) => {
+            filteredSessions.map((session) => {
               const active = session.id === activeSessionId;
               return (
                 <div

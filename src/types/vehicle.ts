@@ -1,9 +1,18 @@
+import type { SourceCitation } from './chat';
+
 export interface IndexedVehicle {
   vehicle_model: string;
   document_count: number;
   total_pages: number;
   total_chunks: number;
   last_updated: string;
+}
+
+export interface VehicleFeatureSummaryResponse {
+  vehicle_model: string;
+  summary: string;
+  sources: SourceCitation[];
+  provider_used: string;
 }
 
 export interface ComparisonSpecRow {

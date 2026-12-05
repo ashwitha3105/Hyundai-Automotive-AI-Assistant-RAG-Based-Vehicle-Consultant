@@ -52,11 +52,32 @@ export function splitTextWithOverlap(
     }
 
     if (end >= normalized.length) break;
-    const nextStart = end - safeOverlap;
-    start = nextStart > start ? nextStart : end;
+    let nextStart = end - safeOverlap;
+    if (nextStart > start) {
+      // Snap forward to the next word/line boundary so chunks never begin mid-word.
+      while (nextStart < end && !/\s/.test(normalized[nextStart - 1])) {
+        nextStart++;
+      }
+      while (nextStart < end && /\s/.test(normalized[nextStart])) {
+        nextStart++;
+      }
+    }
+    start = nextStart > start && nextStart < end ? nextStart : end;
   }
 
   return chunks;
+}
+
+export function cleanSnippet(text: string, maxLen = 220): string {
+  const normalized = text
+    .replace(/^[+\-•*]+\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (normalized.length <= maxLen) return normalized;
+  const sliced = normalized.slice(0, maxLen);
+  const lastBreak = Math.max(sliced.lastIndexOf(' '), sliced.lastIndexOf(','));
+  const clean = lastBreak > Math.floor(maxLen * 0.55) ? sliced.slice(0, lastBreak) : sliced;
+  return `${clean.replace(/[.,;:\s]+$/, '')}...`;
 }
 
 export function chunkExtractedPages(params: {

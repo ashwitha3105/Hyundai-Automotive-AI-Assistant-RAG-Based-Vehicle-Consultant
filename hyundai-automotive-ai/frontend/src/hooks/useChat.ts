@@ -109,6 +109,22 @@ export function useChat() {
     [activeSessionId]
   );
 
+  const clearConversation = useCallback(async () => {
+    if (!activeSessionId) {
+      setMessages([]);
+      setError(null);
+      return;
+    }
+    try {
+      await chatService.clearSessionMessages(activeSessionId);
+      setMessages([]);
+      setError(null);
+      await loadSessions();
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to clear conversation messages.'));
+    }
+  }, [activeSessionId, loadSessions]);
+
   return {
     sessions,
     activeSessionId,
@@ -123,5 +139,6 @@ export function useChat() {
     sendMessage,
     renameSession,
     deleteSession,
+    clearConversation,
   };
 }

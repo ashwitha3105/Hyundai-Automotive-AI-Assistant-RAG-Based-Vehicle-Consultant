@@ -207,3 +207,44 @@ export async function deleteUserDocument(documentId: number, userId: number): Pr
   db.prepare('DELETE FROM documents WHERE id = ? AND user_id = ?').run(documentId, userId);
   return true;
 }
+
+export async function loadSampleDocumentsForUser(userId: number): Promise<DocumentRecord[]> {
+  const sampleDir = new URL('../../sample_documents/', import.meta.url);
+  const { readdir, readFile } = await import('node:fs/promises');
+  const path = await import('node:path');
+  const dirPath = path.resolve(process.cwd(), 'sample_documents');
+
+  let files: string[] = [];
+  try {
+    const entries = await readdir(dirPath);
+    files = entries.filter((f) => f.toLowerCase().endsWith('.pdf')).sort();
+  } catch {
+    void sampleDir;
+    return [];
+  }
+
+  const db = getDb();
+  const existingRows = db
+    .prepare('SELECT filename FROM documents WHERE user_id = ?')
+    .all(userId) as Array<{ filename: string }>;
+  const existingNames = new Set(existingRows.map((r) => r.filename));
+
+  const createdDocs: DocumentRecord[] = [];
+  for (const file of files) {
+    if (existingNames.has(file)) continue;
+    const buffer = await readFile(path.join(dirPath, file));
+    const res = await createAndQueueDocument({
+      userId,
+      originalname: file,
+      mimetype: 'application/pdf',
+      size: buffer.length,
+      buffer,
+    });
+    if (res.document) {
+      createdDocs.push(res.document);
+    }
+  }
+
+  return createdDocs;
+}
+

@@ -1,4 +1,5 @@
 import type { RetrievedChunk } from './vectorStore.ts';
+import { cleanSnippet } from './textChunking.ts';
 
 export interface ComparisonSpecRow {
   category: string;
@@ -56,13 +57,19 @@ function extractSpecEvidence(chunks: RetrievedChunk[], pattern: RegExp): string 
   const snippets: string[] = [];
   for (const chunk of chunks) {
     const lines = chunk.content
-      .split(/\n|(?<=[.;])\s+/)
-      .map((l) => l.trim())
-      .filter((l) => l.length >= 6);
+      .split(/\n|(?<!\d)(?<=[.;])\s+/)
+      .map((l) => l.replace(/^[+\-•*]+\s+/, '').trim())
+      .filter(
+        (l) =>
+          l.length >= 16 &&
+          /^[A-Z0-9]/.test(l) &&
+          !/^\d+\.\s+[A-Z]/.test(l) &&
+          !/^(?:Exterior|Interior|Comfort|Safety|Technology|Engine)\b[^.:]*&[^.:]*$/i.test(l)
+      );
 
     for (const line of lines) {
       if (pattern.test(line)) {
-        const clean = line.replace(/\|/g, '/').replace(/\s+/g, ' ').slice(0, 180);
+        const clean = cleanSnippet(line.replace(/\|/g, '/'), 210);
         if (!snippets.some((s) => s.toLowerCase() === clean.toLowerCase())) {
           snippets.push(clean);
         }
@@ -161,7 +168,7 @@ export function buildVariantComparison(params: {
       if (matches) {
         for (const variantName of Array.from(new Set(matches))) {
           const list = variantEvidence.get(variantName) || [];
-          const entry = `${line.slice(0, 180)} (Page ${chunk.pageNumber})`;
+          const entry = `${cleanSnippet(line, 190)} (Page ${chunk.pageNumber})`;
           if (!list.includes(entry) && list.length < 5) {
             list.push(entry);
             variantEvidence.set(variantName, list);

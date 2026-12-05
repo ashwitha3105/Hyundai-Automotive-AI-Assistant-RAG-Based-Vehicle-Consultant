@@ -32,3 +32,8 @@ class ChunkPreview(BaseModel):
 class DocumentDetailResponse(BaseModel):
     document: DocumentResponse
     chunks: List[ChunkPreview]
+
+
+class LoadSamplesResponse(BaseModel):
+    loaded_count: int
+    documents: List[DocumentResponse]

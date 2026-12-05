@@ -11,11 +11,11 @@ Dealership consultants and automotive buyers need accurate answers grounded in m
 
 ## 2. Features
 - **Secure Authentication**: Registration, password strength validation, bcrypt hashing, JWT access tokens, protected routes, and strict owner-scoped data access.
-- **PDF Brochure Management**: Drag-and-drop PDF upload, extension/MIME/magic-byte validation, automatic background extraction (`Uploaded` -> `Processing` -> `Indexed` / `Failed`), chunk inspection, reprocessing retry, search/model filters, and safe deletion.
+- **PDF Brochure Management**: Drag-and-drop PDF upload, 1-click **Load Sample Brochures** loader (`Alcazar`, `Creta`, `i20`, `Aura`), extension/MIME/magic-byte validation, automatic background extraction (`Uploaded` -> `Processing` -> `Indexed` / `Failed`), chunk inspection, reprocessing retry, search/model filters, and safe deletion.
 - **Real RAG Pipeline**: Page-by-page PDF extraction, sentence-aware overlapping chunking, SentenceTransformer embeddings, persistent ChromaDB vector storage, relevance threshold gating, and multi-provider LLM synthesis (Ollama, OpenAI-compatible API, or clearly labeled retrieval-only fallback).
-- **10-Intent Automotive Agent**: Handles feature queries, specification queries, variant comparisons, vehicle-to-vehicle comparisons, buyer recommendations, safety, comfort, technology, performance, and out-of-scope rejection.
+- **10-Intent Automotive Agent & Rich Chat Cards**: Handles feature queries, specification queries, variant comparisons, vehicle-to-vehicle comparisons (rendering inline specification matrices), buyer recommendations (rendering ranked vehicle match cards), safety, comfort, technology, performance, clear-conversation reset, and out-of-scope rejection.
 - **Comparison & Recommendation Studios**: Dedicated views for normalized specification matrices (highlighting differences and marking missing values as *"Not specified in uploaded brochures"*) and customer requirement matching.
-- **Analytics Dashboard**: Live KPI counts, Recharts chunk distribution by Hyundai model, recent uploads, and recent consultations.
+- **Analytics Dashboard**: Live KPI counts, **Quick Assessment Scenarios** launcher, Recharts chunk distribution by Hyundai model, recent uploads, and recent consultations.
 
 ## 3. Technology Stack
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Axios, Lucide React, Recharts, React Markdown (`remark-gfm`).
@@ -38,6 +38,7 @@ hyundai-automotive-ai/
 │   │   ├── schemas/            # Pydantic request/response contracts
 │   │   ├── services/           # PDF, embeddings, ChromaDB, retrieval, LLM, RAG, comparison, recommendation
 │   │   └── utils/              # file validation, overlapping text chunker
+│   ├── alembic/                # Alembic migration environment & 0001_initial_schema.py
 │   ├── tests/                  # pytest test suite
 │   ├── uploads/
 │   ├── vector_db/
@@ -60,7 +61,12 @@ hyundai-automotive-ai/
 │   ├── architecture.md
 │   ├── api_documentation.md
 │   └── rag_pipeline.md
-├── sample_documents/README.md
+├── sample_documents/
+│   ├── Hyundai_Alcazar_Brochure.pdf
+│   ├── Hyundai_Creta_Brochure.pdf
+│   ├── Hyundai_i20_Brochure.pdf
+│   ├── Hyundai_Aura_Brochure.pdf
+│   └── README.md
 ├── docker-compose.yml
 ├── Dockerfile
 ├── README.md
@@ -88,8 +94,12 @@ Clone or open the repository in VS Code, then install dependencies for both back
    copy .env.example .env
    ```
 
-## 9. Database Setup
-The SQLite database (`hyundai_ai.db`) initializes automatically on first FastAPI startup via `init_db()`.
+## 9. Database Setup & Alembic Migrations
+The SQLite database (`hyundai_ai.db`) initializes automatically on first FastAPI startup via `init_db()`, or you can run Alembic migrations explicitly:
+```powershell
+cd backend
+alembic upgrade head
+```
 To switch to PostgreSQL, set `DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/hyundai_ai` in `backend/.env`.
 
 ## 10. Backend Startup (Windows VS Code)
@@ -120,10 +130,10 @@ npm run dev
 3. Ensure Ollama is running (`ollama serve`) on `http://localhost:11434`.
 4. If Ollama is stopped or unavailable, the backend transparently falls back to clearly labeled **Retrieval-Grounded Synthesis** without fabricating answers.
 
-## 13. PDF Upload Instructions
+## 13. PDF Upload & Sample Brochure Instructions
 1. Register or sign in on `/register` or `/login`.
 2. Navigate to **Brochures** (`/documents`).
-3. Drag and drop official Hyundai PDF brochures (e.g., Alcazar, Creta, i20, Aura) or click **Browse PDF**.
+3. Click **Load Sample Brochures** to queue the 4 bundled sample PDFs (`Alcazar`, `Creta`, `i20`, `Aura`), OR drag and drop your own official Hyundai PDF brochures.
 4. Watch real status progression (`Uploaded` -> `Processing` -> `Indexed`). Use the inspect icon to view extracted page chunks, or retry if a PDF fails validation.
 
 ## 14. How RAG Works

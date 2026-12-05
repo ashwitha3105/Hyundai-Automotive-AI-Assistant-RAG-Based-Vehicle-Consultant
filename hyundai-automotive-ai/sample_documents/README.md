@@ -1,10 +1,10 @@
 # Sample Hyundai Brochures Directory
 
-Place official Hyundai PDF brochures downloaded from Hyundai Motor India / Hyundai Global in this directory for testing, or upload them directly through the **Brochures** page in the web interface.
+This directory includes 4 multi-page sample assessment PDF brochures ready for 1-click loading on the **Brochures** page (`Load Sample Brochures`) or manual drag-and-drop upload:
 
-Recommended brochures for evaluating all 5 assessment scenarios:
-1. **Hyundai Alcazar Brochure (.pdf)** — Supports feature listing (Case 1) and variant comparison (Case 3).
-2. **Hyundai Creta Brochure (.pdf)** — Supports Alcazar vs Creta comparison (Case 2).
-3. **Hyundai i20 Brochure (.pdf)** & **Hyundai Aura Brochure (.pdf)** — Supports i20 vs Aura recommendation (Case 4) and family vehicle recommendation (Case 5).
+1. `Hyundai_Alcazar_Brochure.pdf` (4 pages) — Supports feature listing (Case 1), variant comparison (Case 3), and 7-member family recommendation (Case 5).
+2. `Hyundai_Creta_Brochure.pdf` (3 pages) — Supports Alcazar vs Creta comparison (Case 2).
+3. `Hyundai_i20_Brochure.pdf` (2 pages) — Supports Hyundai i20 vs Aura recommendation (Case 4).
+4. `Hyundai_Aura_Brochure.pdf` (2 pages) — Supports Hyundai i20 vs Aura recommendation (Case 4).
 
-> Note: No fabricated vehicle specifications are pre-seeded in this repository. All system answers are grounded strictly in the PDF files you upload and index.
+> Each file is a clean, clearly labeled multi-page sample assessment PDF that runs through real PDF text extraction, overlapping chunking, vector embedding, and persistent retrieval. You can also upload any official Hyundai Motor India / Hyundai Global PDF brochure directly from the Brochures page.

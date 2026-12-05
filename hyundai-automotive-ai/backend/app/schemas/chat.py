@@ -29,6 +29,8 @@ class ChatMessageResponse(BaseModel):
     provider_used: Optional[str] = None
     is_retrieval_only: bool = True
     notice: Optional[str] = None
+    comparison_data: Optional[Dict[str, Any]] = None
+    recommendation_data: Optional[Dict[str, Any]] = None
     created_at: datetime
 
 

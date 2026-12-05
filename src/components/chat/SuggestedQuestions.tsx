@@ -16,7 +16,7 @@ export function SuggestedQuestions({
 }) {
   return (
     <div className="space-y-2.5">
-      <p className="text-xs font-semibold text-slate-600">Suggested Assessment Prompts</p>
+      <p className="text-xs font-semibold text-slate-600">Try asking</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         {SUGGESTED_PROMPTS.map((prompt) => (
           <button

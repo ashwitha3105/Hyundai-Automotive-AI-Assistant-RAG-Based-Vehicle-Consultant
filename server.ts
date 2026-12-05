@@ -21,6 +21,7 @@ import {
   deleteUserDocument,
   getUserDocumentDetail,
   listUserDocuments,
+  loadSampleDocumentsForUser,
   processDocumentInBackground,
   type DocumentRecord,
 } from './server/services/documentService.ts';
@@ -227,6 +228,19 @@ app.get('/api/documents', requireAuth, (req: AuthenticatedRequest, res) => {
   res.json(docs);
 });
 
+app.post('/api/documents/load-samples', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const loaded = await loadSampleDocumentsForUser(req.user!.id);
+    res.status(201).json({
+      loaded_count: loaded.length,
+      documents: loaded,
+    });
+  } catch (err) {
+    console.error('[LoadSamplesError]', err);
+    res.status(500).json({ detail: 'Failed to load sample Hyundai brochures.' });
+  }
+});
+
 app.get('/api/documents/:document_id', requireAuth, (req: AuthenticatedRequest, res) => {
   const docId = Number(req.params.document_id);
   if (!Number.isInteger(docId) || docId <= 0) {
@@ -389,6 +403,21 @@ app.delete('/api/chat/sessions/:session_id', requireAuth, (req: AuthenticatedReq
   res.json({ deleted: true, id: sessionId });
 });
 
+app.delete('/api/chat/sessions/:session_id/messages', requireAuth, (req: AuthenticatedRequest, res) => {
+  const sessionId = Number(req.params.session_id);
+  const db = getDb();
+  const own = db
+    .prepare('SELECT id FROM chat_sessions WHERE id = ? AND user_id = ?')
+    .get(sessionId, req.user!.id);
+  if (!own) {
+    res.status(404).json({ detail: 'Chat session not found.' });
+    return;
+  }
+  db.prepare('DELETE FROM messages WHERE session_id = ?').run(sessionId);
+  db.prepare("UPDATE chat_sessions SET updated_at = datetime('now') WHERE id = ?").run(sessionId);
+  res.json({ cleared: true, session_id: sessionId });
+});
+
 app.post('/api/chat', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const query = String(req.body?.message || '').trim();
@@ -459,6 +488,8 @@ app.post('/api/chat', requireAuth, async (req: AuthenticatedRequest, res) => {
         provider_used: rag.providerUsed,
         is_retrieval_only: rag.isRetrievalOnly,
         notice: rag.notice,
+        comparison_data: rag.comparisonData,
+        recommendation_data: rag.recommendationData,
         created_at: new Date().toISOString(),
       },
     });

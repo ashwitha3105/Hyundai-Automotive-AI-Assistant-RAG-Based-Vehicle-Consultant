@@ -2,6 +2,20 @@ import re
 from typing import Any, Dict, List, Optional
 
 
+def _find_evidence_line(full_text: str, pattern: re.Pattern) -> Optional[str]:
+    lines = [
+        line.strip()
+        for line in re.split(r"\n|(?<!\d)\.(?!\d)", full_text)
+        if len(line.strip()) >= 24
+        and not re.match(r"^\d+\.\s+[A-Z]", line.strip())
+        and not re.match(r"^(?:Exterior|Interior|Comfort|Safety|Technology|Engine)\b[^.:]*&[^.:]*$", line.strip(), re.I)
+    ]
+    for line in lines:
+        if pattern.search(line):
+            return line.rstrip(".")[:180]
+    return None
+
+
 def evaluate_vehicle_recommendation(
     requirements: Dict[str, Any],
     chunks_by_model: Dict[str, List[Dict[str, Any]]],
@@ -35,34 +49,34 @@ def evaluate_vehicle_recommendation(
                 trade_offs.append("Brochure lists a 5-seater configuration.")
 
         if "Safety" in priorities or family_size:
-            m = re.search(r"[^.\n]*\b(airbag|adas|esc|abs|isofix|ncap|tpms)\b[^.\n]*", full_text, re.I)
-            if m:
+            hit = _find_evidence_line(full_text, re.compile(r"\b(airbag|adas|esc|abs|isofix|ncap|tpms)\b", re.I))
+            if hit:
                 score += 20
-                reasons.append(f"Safety evidence: {m.group(0).strip()[:150]}.")
+                reasons.append(f"Safety evidence: {hit}.")
 
         if "Comfort & Space" in priorities or family_size:
-            m = re.search(r"[^.\n]*\b(ventilated|sunroof|rear\s*ac|boot\s*space|wheelbase|legroom)\b[^.\n]*", full_text, re.I)
-            if m:
+            hit = _find_evidence_line(full_text, re.compile(r"\b(ventilated|sunroof|rear\s*ac|boot\s*space|wheelbase|legroom)\b", re.I))
+            if hit:
                 score += 18
-                reasons.append(f"Comfort & space: {m.group(0).strip()[:150]}.")
+                reasons.append(f"Comfort & space: {hit}.")
 
         if "Technology" in priorities:
-            m = re.search(r"[^.\n]*\b(bluelink|touchscreen|infotainment|bose|digital\s*cluster)\b[^.\n]*", full_text, re.I)
-            if m:
+            hit = _find_evidence_line(full_text, re.compile(r"\b(bluelink|touchscreen|infotainment|bose|digital\s*cluster)\b", re.I))
+            if hit:
                 score += 15
-                reasons.append(f"Technology: {m.group(0).strip()[:150]}.")
+                reasons.append(f"Technology: {hit}.")
 
         if "Fuel Efficiency" in priorities:
-            m = re.search(r"[^.\n]*\b(cng|mileage|kmpl|ivt|kappa|petrol)\b[^.\n]*", full_text, re.I)
-            if m:
+            hit = _find_evidence_line(full_text, re.compile(r"\b(cng|mileage|kmpl|ivt|kappa|petrol)\b", re.I))
+            if hit:
                 score += 15
-                reasons.append(f"Efficiency: {m.group(0).strip()[:150]}.")
+                reasons.append(f"Efficiency: {hit}.")
 
         if "Performance" in priorities:
-            m = re.search(r"[^.\n]*\b(turbo|gdi|crdi|dct|torque|bhp|ps)\b[^.\n]*", full_text, re.I)
-            if m:
+            hit = _find_evidence_line(full_text, re.compile(r"\b(turbo|gdi|crdi|dct|torque|bhp|ps)\b", re.I))
+            if hit:
                 score += 15
-                reasons.append(f"Performance: {m.group(0).strip()[:150]}.")
+                reasons.append(f"Performance: {hit}.")
 
         avg_rel = sum(c["score"] for c in chunks) / len(chunks)
         score += round(avg_rel * 20)

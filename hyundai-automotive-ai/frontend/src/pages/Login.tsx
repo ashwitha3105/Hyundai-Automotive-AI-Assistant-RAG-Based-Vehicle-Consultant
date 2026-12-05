@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { CarFront } from 'lucide-react';
+import { CarFront, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { Input } from '../components/common/Input';
@@ -13,6 +13,7 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -53,11 +54,11 @@ export default function Login() {
               <span className="w-9 h-9 rounded-lg bg-[#002C5F] text-white flex items-center justify-center">
                 <CarFront className="w-5 h-5" />
               </span>
-              <span className="text-lg">Hyundai Automotive AI</span>
+              <span className="text-lg">Hyundai Desk</span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 pt-2">Sign in to your workspace</h1>
+            <h1 className="text-2xl font-bold text-slate-900 pt-2">Sign in to your account</h1>
             <p className="text-sm text-slate-500">
-              Access your indexed Hyundai PDF brochures, RAG consultations, and vehicle comparisons.
+              Look up Hyundai brochure specs, compare trims, and assist showroom customers.
             </p>
           </div>
 
@@ -70,18 +71,34 @@ export default function Login() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="advisor@cyepro.com"
+              placeholder="ashwitha.koyyala@cyepro-motors.in"
               required
             />
-            <Input
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              required
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0057B8]/25 focus:border-[#0057B8]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
             <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
               Sign In
             </Button>
@@ -105,13 +122,13 @@ export default function Login() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#001F44]/95 via-[#001F44]/40 to-transparent flex flex-col justify-end p-12 text-white">
           <p className="text-xs font-medium tracking-wide text-sky-300 mb-2">
-            Cyepro Solutions Technical Assessment
+            Hyundai Showroom Desk
           </p>
           <h2 className="text-2xl font-bold max-w-md text-balance">
-            Brochure-grounded vehicle intelligence with verified page citations.
+            Every specification and trim answer, backed by the official brochure.
           </h2>
           <p className="text-sm text-slate-200 mt-2 max-w-md">
-            Upload official Hyundai PDF brochures to unlock semantic retrieval, variant comparison matrices, and evidence-based buyer recommendations.
+            Keep model PDFs in one place, compare features side by side, and check exact brochure page numbers during customer conversations.
           </p>
         </div>
       </div>

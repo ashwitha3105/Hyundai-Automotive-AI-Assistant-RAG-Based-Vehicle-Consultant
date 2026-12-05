@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validatePdfUpload } from './fileValidation.ts';
-import { chunkExtractedPages, splitTextWithOverlap } from './textChunking.ts';
+import { chunkExtractedPages, cleanSnippet, splitTextWithOverlap } from './textChunking.ts';
 import { computeLocalEmbedding, cosineSimilarity } from './embeddingService.ts';
 import { routeAutomotiveIntent } from './intentRouter.ts';
 import { buildVariantComparison, buildVehicleComparison } from './comparisonService.ts';
@@ -43,6 +43,15 @@ test('splitTextWithOverlap and chunkExtractedPages preserve page and section met
   const longText = Array.from({ length: 12 }, (_, i) => `Sentence number ${i + 1} describes safety features.`).join(' ');
   const pieces = splitTextWithOverlap(longText, 180, 40);
   assert.ok(pieces.length >= 2);
+  // Overlap rewind should snap to a full word boundary rather than cutting mid-word
+  for (const piece of pieces) {
+    const firstToken = piece.split(/\s+/)[0];
+    assert.ok(
+      ['Sentence', 'number', 'describes', 'safety', 'features.'].includes(firstToken) || /^\d+$/.test(firstToken),
+      `Expected whole-word chunk start, got: ${piece.slice(0, 24)}`
+    );
+  }
+  assert.equal(cleanSnippet('Bose 8-speaker premium sound system', 20), 'Bose 8-speaker...');
 
   const chunks = chunkExtractedPages({
     pages: [{ pageNumber: 4, text: longText, sectionTitle: 'Safety & ADAS' }],
@@ -156,4 +165,30 @@ test('buildVariantComparison and evaluateVehicleRecommendation work strictly fro
 test('detectVehicleModel identifies canonical Hyundai models', () => {
   assert.equal(detectVehicleModel('brochure_creta_2025.pdf', ''), 'Hyundai Creta');
   assert.equal(detectVehicleModel('upload.pdf', 'Welcome to the new Hyundai Aura brochure'), 'Hyundai Aura');
+});
+
+test('bundled sample Hyundai PDF brochures exist, pass validation, and extract pages', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { extractPdfPages } = await import('./pdfService.ts');
+  const sampleDir = path.resolve(process.cwd(), 'sample_documents');
+  const files = (await fs.readdir(sampleDir)).filter((f) => f.endsWith('.pdf')).sort();
+  assert.deepEqual(files, [
+    'Hyundai_Alcazar_Brochure.pdf',
+    'Hyundai_Aura_Brochure.pdf',
+    'Hyundai_Creta_Brochure.pdf',
+    'Hyundai_i20_Brochure.pdf',
+  ]);
+  for (const file of files) {
+    const buf = await fs.readFile(path.join(sampleDir, file));
+    const check = validatePdfUpload({
+      originalname: file,
+      mimetype: 'application/pdf',
+      size: buf.length,
+      buffer: buf,
+    });
+    assert.equal(check.valid, true, `${file} failed validation`);
+    const pages = await extractPdfPages(path.join(sampleDir, file));
+    assert.ok(pages.length >= 2, `${file} should have at least 2 extracted pages`);
+  }
 });

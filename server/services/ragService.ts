@@ -1,9 +1,17 @@
 import { getDb } from '../db.ts';
-import { buildVariantComparison, buildVehicleComparison } from './comparisonService.ts';
+import {
+  buildVariantComparison,
+  buildVehicleComparison,
+  type ComparisonSpecRow,
+} from './comparisonService.ts';
 import { routeAutomotiveIntent, type AutomotiveIntent } from './intentRouter.ts';
 import { generateWithConfiguredLlm } from './llmService.ts';
-import { evaluateVehicleRecommendation } from './recommendationService.ts';
+import {
+  evaluateVehicleRecommendation,
+  type CandidateScore,
+} from './recommendationService.ts';
 import { querySimilarChunks, type RetrievedChunk } from './vectorStore.ts';
+import { cleanSnippet } from './textChunking.ts';
 
 export interface SourceCitation {
   documentId: number;
@@ -22,13 +30,23 @@ export interface RagResponse {
   isRetrievalOnly: boolean;
   notice?: string;
   sources: SourceCitation[];
+  comparisonData?: {
+    vehicleA: string;
+    vehicleB: string;
+    rows: ComparisonSpecRow[];
+  };
+  recommendationData?: {
+    recommendedModel: string | null;
+    candidates: CandidateScore[];
+    missingRequirements: string[];
+  };
 }
 
 function toSourceCitations(chunks: RetrievedChunk[]): SourceCitation[] {
   const seen = new Set<string>();
   const citations: SourceCitation[] = [];
   for (const c of chunks) {
-    const key = `${c.documentId}:${c.pageNumber}:${c.chunkIndex}`;
+    const key = `${c.documentId}:${c.pageNumber}`;
     if (seen.has(key)) continue;
     seen.add(key);
     citations.push({
@@ -55,36 +73,35 @@ function categorizeFeatureLines(chunks: RetrievedChunk[]): Record<string, string
   };
 
   const matchers: Array<{ cat: string; regex: RegExp }> = [
-    { cat: 'Safety', regex: /\b(airbag|adas|abs|ebd|esc|vsm|isofix|tpms|hill|360|camera|sensor|brake|ncap|safety)\b/i },
-    { cat: 'Engine and Performance', regex: /\b(engine|turbo|gdi|crdi|kappa|mpfi|ps|bhp|nm|torque|transmission|dct|ivt|amt|manual|cc|litre|power)\b/i },
-    { cat: 'Technology', regex: /\b(infotainment|touchscreen|bluelink|bose|speaker|digital|cluster|wireless|carplay|android\s*auto|navigation|alexa|ota)\b/i },
-    { cat: 'Comfort', regex: /\b(ventilated|sunroof|panoramic|climate|ac|armrest|cruise|ambient|seat|lumbar|power\s*seat|comfort)\b/i },
-    { cat: 'Interior', regex: /\b(interior|cabin|upholstery|leatherette|dashboard|6-seater|7-seater|5-seater|captain|boot|steering)\b/i },
-    { cat: 'Exterior', regex: /\b(exterior|led|headlamp|drl|tail\s*lamp|alloy|wheel|grille|roof\s*rail|spoiler|bumper|design)\b/i },
+    { cat: 'Safety', regex: /\b(safety|airbag|adas|abs|ebd|esc|vsm|isofix|tpms|hill-start|disc\s*brake|surround\s*view|blind-spot|collision|ncap)\b/i },
+    { cat: 'Technology', regex: /\b(technology|infotainment|touchscreen|bluelink|bose|sound\s*system|digital\s*instrument|wireless\s*smartphone|digital\s*key|carplay|android\s*auto)\b/i },
+    { cat: 'Engine and Performance', regex: /\b(engine|turbo|gdi|crdi|kappa|mpfi|ps\b|bhp|nm\b|torque|transmission|dct|ivt|amt|manual|automatic|traction\s*mode)\b/i },
+    { cat: 'Comfort', regex: /\b(comfort|ventilated|sunroof|panoramic|climate|dual-zone|ac\s*vent|armrest|cruise|sunshade|power\s*driver|memory)\b/i },
+    { cat: 'Interior', regex: /\b(interior|upholstery|leatherette|dashboard|6-seater|7-seater|5-seater|captain\s*seat|bench\s*seat|boot\s*space)\b/i },
+    { cat: 'Exterior', regex: /\b(exterior|headlamp|drl|tail\s*lamp|alloy\s*wheel|r\d{2}\s*alloy|grille|roof\s*rail|skid\s*plate|spoiler|ground\s*clearance|dimensions)\b/i },
   ];
 
   for (const chunk of chunks) {
     const lines = chunk.content
-      .split(/\n|(?<=[.;])\s+/)
-      .map((l) => l.trim())
-      .filter((l) => l.length >= 24 && /\s/.test(l));
+      .split(/\n|(?<!\d)(?<=[.;])\s+/)
+      .map((l) => l.replace(/^[+\-•*]+\s+/, '').trim())
+      .filter(
+        (l) =>
+          l.length >= 28 &&
+          /\s/.test(l) &&
+          /^[A-Z0-9]/.test(l) &&
+          !/^\d+\.\s+[A-Z]/.test(l) &&
+          !/^(?:Exterior|Interior|Comfort|Safety|Technology|Engine)\b[^.:]*&[^.:]*$/i.test(l)
+      );
 
     for (const line of lines) {
-      let placed = false;
       for (const { cat, regex } of matchers) {
         if (regex.test(line)) {
-          const formatted = `${line.slice(0, 200)} *(Page ${chunk.pageNumber})*`;
+          const formatted = `${cleanSnippet(line, 230)} *(Page ${chunk.pageNumber})*`;
           if (!categories[cat].includes(formatted) && categories[cat].length < 8) {
             categories[cat].push(formatted);
           }
-          placed = true;
           break;
-        }
-      }
-      if (!placed && chunk.sectionTitle.includes('Exterior')) {
-        const formatted = `${line.slice(0, 200)} *(Page ${chunk.pageNumber})*`;
-        if (!categories.Exterior.includes(formatted) && categories.Exterior.length < 5) {
-          categories.Exterior.push(formatted);
         }
       }
     }
@@ -95,7 +112,7 @@ function categorizeFeatureLines(chunks: RetrievedChunk[]): Record<string, string
 
 function buildFeatureSynthesis(modelLabel: string, chunks: RetrievedChunk[], intent: AutomotiveIntent): string {
   const cats = categorizeFeatureLines(chunks);
-  const lines: string[] = [`## ${modelLabel} – Brochure Highlights`, ''];
+  const lines: string[] = [`## ${modelLabel} – Features`, ''];
 
   const focusMap: Partial<Record<AutomotiveIntent, string[]>> = {
     safety_query: ['Safety'],
@@ -172,7 +189,7 @@ export async function runRagPipeline(params: {
   if (indexedModels.length === 0) {
     return {
       answer:
-        'The uploaded brochures do not provide sufficient information to answer this accurately. No indexed Hyundai PDF brochures were found in your workspace—please upload and index one or more Hyundai brochures on the Documents page.',
+        'The uploaded brochures do not provide sufficient information to answer this accurately. No indexed Hyundai PDF brochures were found in your workspace—please upload Hyundai PDF brochures or load the sample brochures on the Brochures page.',
       intent: routed.intent,
       providerUsed: 'retrieval_only',
       isRetrievalOnly: true,
@@ -203,15 +220,15 @@ export async function runRagPipeline(params: {
       userId: params.userId,
       query: `${modelA} engine transmission dimensions safety comfort technology seating performance`,
       vehicleModels: [modelA],
-      topK: 6,
-      minScore: 0.08,
+      topK: 8,
+      minScore: 0.06,
     });
     const chunksB = querySimilarChunks({
       userId: params.userId,
       query: `${modelB} engine transmission dimensions safety comfort technology seating performance`,
       vehicleModels: [modelB],
-      topK: 6,
-      minScore: 0.08,
+      topK: 8,
+      minScore: 0.06,
     });
 
     const combinedChunks = [...chunksA, ...chunksB];
@@ -245,6 +262,11 @@ export async function runRagPipeline(params: {
       isRetrievalOnly: !llmRes.usedExternalLlm,
       notice: llmRes.error,
       sources: toSourceCitations(combinedChunks),
+      comparisonData: {
+        vehicleA: comparison.vehicleA,
+        vehicleB: comparison.vehicleB,
+        rows: comparison.rows,
+      },
     };
   }
 
@@ -261,8 +283,8 @@ export async function runRagPipeline(params: {
       userId: params.userId,
       query: `${params.query} variants trims executive prestige platinum signature sx asta sportz`,
       vehicleModels: targetModels,
-      topK: 8,
-      minScore: 0.1,
+      topK: 10,
+      minScore: 0.06,
     });
 
     if (chunks.length === 0) {
@@ -309,8 +331,8 @@ export async function runRagPipeline(params: {
         userId: params.userId,
         query: `${params.query} ${model} seating safety comfort boot engine mileage`,
         vehicleModels: [model],
-        topK: 5,
-        minScore: 0.08,
+        topK: 6,
+        minScore: 0.06,
       });
       if (modelChunks.length > 0) {
         chunksByModel.set(model, modelChunks);
@@ -346,6 +368,11 @@ export async function runRagPipeline(params: {
       isRetrievalOnly: !llmRes.usedExternalLlm,
       notice: llmRes.error,
       sources: toSourceCitations(allChunks),
+      recommendationData: {
+        recommendedModel: rec.recommendedModel,
+        candidates: rec.candidates,
+        missingRequirements: rec.missingRequirements,
+      },
     };
   }
 
@@ -359,9 +386,10 @@ export async function runRagPipeline(params: {
 
   const chunks = querySimilarChunks({
     userId: params.userId,
-    query: params.query,
+    query: `${params.query} exterior interior comfort safety technology engine performance`,
     vehicleModels: filterModels,
-    topK: 8,
+    topK: filterModels ? 12 : 8,
+    minScore: filterModels ? 0.06 : undefined,
   });
 
   if (chunks.length === 0) {
@@ -381,7 +409,7 @@ export async function runRagPipeline(params: {
     query: params.query,
     chunks,
     extraInstruction:
-      'Organize brochure-supported facts into clear sections (such as Exterior, Interior, Comfort, Safety, Technology, Engine and Performance when applicable) and cite brochure name and page numbers.',
+      'Organize brochure-supported facts into clear sections (Exterior, Interior, Comfort, Safety, Technology, Engine and Performance) and cite brochure name and page numbers.',
   });
 
   return {

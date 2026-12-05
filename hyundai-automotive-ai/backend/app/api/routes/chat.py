@@ -82,6 +82,8 @@ async def send_chat_message(
             provider_used=rag["provider_used"],
             is_retrieval_only=rag["is_retrieval_only"],
             notice=rag.get("notice"),
+            comparison_data=rag.get("comparison_data"),
+            recommendation_data=rag.get("recommendation_data"),
             created_at=assistant_msg.created_at,
         ),
     )
@@ -187,6 +189,26 @@ def delete_chat_session(
     db.delete(session)
     db.commit()
     return {"deleted": True, "id": session_id}
+
+
+@router.delete("/sessions/{session_id}/messages")
+def clear_chat_session_messages(
+    session_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = (
+        db.query(ChatSession)
+        .filter(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chat session not found.")
+
+    db.query(Message).filter(Message.session_id == session_id).delete()
+    session.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"cleared": True, "session_id": session_id}
 
 
 @router.post("/feedback", status_code=status.HTTP_201_CREATED)

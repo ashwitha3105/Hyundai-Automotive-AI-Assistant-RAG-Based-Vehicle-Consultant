@@ -70,7 +70,7 @@ export function DocumentUpload({ onUploaded }: DocumentUploadProps) {
         <div>
           <h2 className="text-base font-semibold text-slate-900">Upload Hyundai PDF Brochure</h2>
           <p className="text-xs text-slate-500">
-            PDFs are validated, parsed page-by-page, chunked, embedded, and indexed into vector storage.
+            Add an official Hyundai model PDF to search its features, trims, and specifications.
           </p>
         </div>
         <div className="flex items-center gap-2">

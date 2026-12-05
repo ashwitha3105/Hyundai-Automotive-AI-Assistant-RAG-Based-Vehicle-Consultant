@@ -39,7 +39,7 @@ export default function Settings() {
       {error && <ErrorMessage message={error} onDismiss={() => setError('')} />}
 
       <section className="rounded-xl bg-white border border-slate-200 p-6 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">Authenticated Account</h2>
+        <h2 className="text-base font-semibold text-slate-900">Your Profile</h2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
             <dt className="text-xs text-slate-500">Full Name</dt>
@@ -66,9 +66,9 @@ export default function Settings() {
       {runtime && (
         <section className="rounded-xl bg-white border border-slate-200 p-6 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">RAG &amp; Vector Pipeline Configuration</h2>
+            <h2 className="text-base font-semibold text-slate-900">Model &amp; Retrieval Settings</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Configured through server environment variables (.env).
+              Active server configuration from environment settings (.env).
             </p>
           </div>
 

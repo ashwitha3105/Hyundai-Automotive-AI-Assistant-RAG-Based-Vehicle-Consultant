@@ -1,5 +1,6 @@
 import type { CustomerRequirements } from './intentRouter.ts';
 import type { RetrievedChunk } from './vectorStore.ts';
+import { cleanSnippet } from './textChunking.ts';
 
 export interface CandidateScore {
   vehicleModel: string;
@@ -14,6 +15,22 @@ export interface RecommendationOutput {
   candidates: CandidateScore[];
   missingRequirements: string[];
   markdown: string;
+}
+
+function findEvidenceLine(fullText: string, keywordRegex: RegExp): string | null {
+  const lines = fullText
+    .split(/\n|(?<!\d)\.(?!\d)/)
+    .map((l) => l.replace(/^[+\-•*]+\s+/, '').trim())
+    .filter(
+      (l) =>
+        l.length >= 24 &&
+        /^[A-Z0-9]/.test(l) &&
+        !/^\d+\.\s+[A-Z]/.test(l) &&
+        !/^(?:Exterior|Interior|Comfort|Safety|Technology|Engine)\b[^.:]*&[^.:]*$/i.test(l)
+    );
+  const hit = lines.find((l) => keywordRegex.test(l));
+  if (!hit) return null;
+  return cleanSnippet(hit.replace(/\.+$/, ''), 210);
 }
 
 export function evaluateVehicleRecommendation(params: {
@@ -46,52 +63,52 @@ export function evaluateVehicleRecommendation(params: {
     }
 
     if (params.requirements.priorities.includes('Safety') || params.requirements.familySize) {
-      const safetyMatches = fullText.match(/[^.\n]*\b(airbag|adas|esc|abs|isofix|ncap|tpms)\b[^.\n]*/gi);
-      if (safetyMatches && safetyMatches.length > 0) {
+      const safetyLine = findEvidenceLine(fullText, /\b(airbag|adas|esc|abs|isofix|ncap|tpms)\b/i);
+      if (safetyLine) {
         score += 20;
-        matchedReasons.push(`Safety evidence in brochure: ${safetyMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Safety evidence in brochure: ${safetyLine}.`);
       } else {
         tradeOffs.push('Limited detailed safety specifications extracted in retrieved excerpts.');
       }
     }
 
     if (params.requirements.priorities.includes('Comfort & Space') || params.requirements.familySize) {
-      const comfortMatches = fullText.match(/[^.\n]*\b(ventilated|sunroof|rear\s*ac|boot\s*space|wheelbase|legroom|armrest)\b[^.\n]*/gi);
-      if (comfortMatches && comfortMatches.length > 0) {
+      const comfortLine = findEvidenceLine(fullText, /\b(ventilated|sunroof|rear\s*ac|boot\s*space|wheelbase|legroom|armrest)\b/i);
+      if (comfortLine) {
         score += 18;
-        matchedReasons.push(`Comfort & cabin space: ${comfortMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Comfort & cabin space: ${comfortLine}.`);
       }
     }
 
     if (params.requirements.priorities.includes('Technology')) {
-      const techMatches = fullText.match(/[^.\n]*\b(bluelink|touchscreen|infotainment|bose|digital\s*cluster|wireless)\b[^.\n]*/gi);
-      if (techMatches && techMatches.length > 0) {
+      const techLine = findEvidenceLine(fullText, /\b(bluelink|touchscreen|infotainment|bose|digital\s*cluster|wireless)\b/i);
+      if (techLine) {
         score += 15;
-        matchedReasons.push(`Technology suite: ${techMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Technology suite: ${techLine}.`);
       }
     }
 
     if (params.requirements.priorities.includes('Fuel Efficiency') || params.requirements.usage?.includes('City')) {
-      const effMatches = fullText.match(/[^.\n]*\b(cng|mileage|kmpl|ivt|kappa|petrol|compact|turning)\b[^.\n]*/gi);
-      if (effMatches && effMatches.length > 0) {
+      const effLine = findEvidenceLine(fullText, /\b(cng|mileage|kmpl|ivt|kappa|petrol|compact|turning)\b/i);
+      if (effLine) {
         score += 15;
-        matchedReasons.push(`Efficiency & urban usability: ${effMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Efficiency & urban usability: ${effLine}.`);
       }
     }
 
     if (params.requirements.priorities.includes('Performance') || params.requirements.usage?.includes('Highway')) {
-      const perfMatches = fullText.match(/[^.\n]*\b(turbo|gdi|crdi|dct|torque|bhp|ps)\b[^.\n]*/gi);
-      if (perfMatches && perfMatches.length > 0) {
+      const perfLine = findEvidenceLine(fullText, /\b(turbo|gdi|crdi|dct|torque|bhp|ps)\b/i);
+      if (perfLine) {
         score += 15;
-        matchedReasons.push(`Performance capability: ${perfMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Performance capability: ${perfLine}.`);
       }
     }
 
     if (params.requirements.priorities.includes('Luggage & Practicality')) {
-      const bootMatches = fullText.match(/[^.\n]*\b(boot|luggage|litres|60:40|split)\b[^.\n]*/gi);
-      if (bootMatches && bootMatches.length > 0) {
+      const bootLine = findEvidenceLine(fullText, /\b(boot|luggage|litres|60:40|split)\b/i);
+      if (bootLine) {
         score += 15;
-        matchedReasons.push(`Luggage practicality: ${bootMatches[0].trim().slice(0, 150)}.`);
+        matchedReasons.push(`Luggage practicality: ${bootLine}.`);
       }
     }
 

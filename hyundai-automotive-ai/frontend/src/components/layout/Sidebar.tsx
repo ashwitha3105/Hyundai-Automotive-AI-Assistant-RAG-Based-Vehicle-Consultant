@@ -9,6 +9,7 @@ import {
   LogOut,
   X,
   CarFront,
+  Box,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -18,11 +19,12 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/chat', label: 'AI Assistant', icon: MessageSquare },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/models', label: '3D Showroom', icon: Box },
+  { to: '/chat', label: 'Advisor Chat', icon: MessageSquare },
   { to: '/documents', label: 'Brochures', icon: FileText },
-  { to: '/compare', label: 'Compare Vehicles', icon: GitCompare },
-  { to: '/recommendations', label: 'Recommendations', icon: Compass },
+  { to: '/compare', label: 'Compare', icon: GitCompare },
+  { to: '/recommendations', label: 'Vehicle Finder', icon: Compass },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -40,7 +42,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           <span className="w-8 h-8 rounded-lg bg-[#0057B8] flex items-center justify-center shrink-0">
             <CarFront className="w-4 h-4 text-white" />
           </span>
-          <span className="text-[15px]">Hyundai AI</span>
+          <span className="text-[15px]">Hyundai Desk</span>
         </NavLink>
         <button
           type="button"

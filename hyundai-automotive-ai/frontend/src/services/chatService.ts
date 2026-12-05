@@ -32,6 +32,10 @@ export const chatService = {
     await api.delete(`/chat/sessions/${sessionId}`);
   },
 
+  async clearSessionMessages(sessionId: number): Promise<void> {
+    await api.delete(`/chat/sessions/${sessionId}/messages`);
+  },
+
   async submitFeedback(messageId: number, rating: 1 | -1, comment?: string): Promise<void> {
     await api.post('/chat/feedback', { message_id: messageId, rating, comment });
   },

@@ -9,10 +9,11 @@ from app.core.config import get_settings
 from app.database.database import get_db
 from app.models.document import Document, DocumentChunk
 from app.models.user import User
-from app.schemas.document import DocumentDetailResponse, DocumentResponse
+from app.schemas.document import DocumentDetailResponse, DocumentResponse, LoadSamplesResponse
 from app.services.document_service import (
     delete_document,
     list_documents,
+    load_sample_documents_for_user,
     process_document_background,
     save_uploaded_document,
 )
@@ -44,6 +45,18 @@ async def upload_document(
 
     background_tasks.add_task(process_document_background, doc.id, current_user.id, vehicle_model)
     return doc
+
+
+@router.post("/load-samples", response_model=LoadSamplesResponse, status_code=status.HTTP_201_CREATED)
+def load_samples(
+    background_tasks: BackgroundTasks,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    loaded = load_sample_documents_for_user(db=db, user_id=current_user.id)
+    for doc in loaded:
+        background_tasks.add_task(process_document_background, doc.id, current_user.id, None)
+    return LoadSamplesResponse(loaded_count=len(loaded), documents=loaded)
 
 
 @router.get("", response_model=List[DocumentResponse])

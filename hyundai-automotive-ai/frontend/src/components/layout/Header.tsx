@@ -4,28 +4,32 @@ import { Button } from '../common/Button';
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   '/dashboard': {
-    title: 'Overview Dashboard',
-    subtitle: 'Workspace knowledge base and consultation activity',
+    title: 'Showroom Overview',
+    subtitle: 'Interactive 3D Hyundai lineup and verified brochure intelligence',
+  },
+  '/models': {
+    title: '3D Showroom & Model Guide',
+    subtitle: 'Inspect 3D exterior silhouettes alongside verified brochure specs',
   },
   '/chat': {
-    title: 'Automotive AI Assistant',
-    subtitle: 'Evidence-grounded answers from indexed Hyundai PDF brochures',
+    title: 'Advisor Chat',
+    subtitle: 'Answer customer questions straight from Hyundai brochures',
   },
   '/documents': {
-    title: 'Brochure Knowledge Base',
-    subtitle: 'Upload, inspect, and index Hyundai PDF brochures',
+    title: 'Brochures',
+    subtitle: 'Upload and organize Hyundai model PDFs',
   },
   '/compare': {
-    title: 'Vehicle & Variant Comparison',
-    subtitle: 'Side-by-side specification matrix from brochure evidence',
+    title: 'Compare Models',
+    subtitle: 'Side-by-side specs and trims from uploaded brochures',
   },
   '/recommendations': {
-    title: 'Buyer Recommendation Engine',
-    subtitle: 'Match customer requirements against indexed Hyundai models',
+    title: 'Vehicle Finder',
+    subtitle: 'Match customer needs against your Hyundai brochure library',
   },
   '/settings': {
-    title: 'Workspace Settings',
-    subtitle: 'Account profile and RAG pipeline configuration',
+    title: 'Settings',
+    subtitle: 'Account details and retrieval preferences',
   },
 };
 
@@ -33,8 +37,8 @@ export function Header({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const meta = PAGE_TITLES[location.pathname] || {
-    title: 'Hyundai Automotive AI',
-    subtitle: 'Cyepro Solutions Technical Assessment',
+    title: 'Hyundai Desk',
+    subtitle: 'Showroom Brochure & 3D Console',
   };
 
   return (

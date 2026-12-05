@@ -7,6 +7,7 @@ import CompareVehicles from './pages/CompareVehicles';
 import Dashboard from './pages/Dashboard';
 import Documents from './pages/Documents';
 import Login from './pages/Login';
+import Models from './pages/Models';
 import NotFound from './pages/NotFound';
 import Recommendations from './pages/Recommendations';
 import Register from './pages/Register';
@@ -24,6 +25,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/models" element={<Models />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/documents" element={<Documents />} />
               <Route path="/compare" element={<CompareVehicles />} />

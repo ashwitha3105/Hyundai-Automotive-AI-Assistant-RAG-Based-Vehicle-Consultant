@@ -1,3 +1,5 @@
+import type { ComparisonSpecRow, RecommendationCandidate } from './vehicle';
+
 export interface SourceCitation {
   documentId: number;
   filename: string;
@@ -6,6 +8,18 @@ export interface SourceCitation {
   sectionTitle: string;
   excerpt: string;
   score: number;
+}
+
+export interface ChatComparisonData {
+  vehicleA: string;
+  vehicleB: string;
+  rows: ComparisonSpecRow[];
+}
+
+export interface ChatRecommendationData {
+  recommendedModel: string | null;
+  candidates: RecommendationCandidate[];
+  missingRequirements: string[];
 }
 
 export interface ChatMessageItem {
@@ -18,6 +32,8 @@ export interface ChatMessageItem {
   provider_used?: string | null;
   is_retrieval_only?: boolean;
   notice?: string;
+  comparison_data?: ChatComparisonData;
+  recommendation_data?: ChatRecommendationData;
   created_at: string;
 }
 

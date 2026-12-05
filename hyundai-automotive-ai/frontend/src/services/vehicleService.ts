@@ -4,6 +4,7 @@ import type {
   DashboardStats,
   IndexedVehicle,
   RecommendationResponse,
+  VehicleFeatureSummaryResponse,
 } from '../types/vehicle';
 
 export interface RuntimeSettingsInfo {
@@ -24,6 +25,13 @@ export interface RuntimeSettingsInfo {
 export const vehicleService = {
   async listIndexedVehicles(): Promise<IndexedVehicle[]> {
     const { data } = await api.get<IndexedVehicle[]>('/vehicles');
+    return data;
+  },
+
+  async getVehicleFeatures(model: string): Promise<VehicleFeatureSummaryResponse> {
+    const { data } = await api.get<VehicleFeatureSummaryResponse>(
+      `/vehicles/${encodeURIComponent(model)}/features`
+    );
     return data;
   },
 

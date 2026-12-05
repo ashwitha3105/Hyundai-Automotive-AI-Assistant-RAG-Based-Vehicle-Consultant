@@ -42,25 +42,33 @@ export function ChatWindow({
               <CarFront className="w-6 h-6" />
             </div>
             <h2 className="text-xl font-bold text-slate-900">
-              Hyundai Automotive AI Assistant
+              Hyundai Brochure Advisor
             </h2>
             <p className="text-sm text-slate-600 max-w-xl mx-auto">
-              Ask questions grounded strictly in your uploaded Hyundai PDF brochures.
-              Every answer cites exact brochure pages and marks missing specifications honestly.
+              Ask about features, trims, model comparisons, or family recommendations. Every answer links back to the exact pages in your uploaded brochures.
             </p>
           </div>
           <SuggestedQuestions onSelect={onSelectSuggestion} disabled={sending} />
         </div>
       ) : (
         <div className="space-y-4">
-          {messages.map((msg) => (
-            <ChatMessage key={msg.id} message={msg} />
-          ))}
+          {messages.map((msg, idx) => {
+            const isLatestAssistant =
+              msg.role === 'assistant' && idx === messages.length - 1 && !sending;
+            return (
+              <ChatMessage
+                key={msg.id}
+                message={msg}
+                isLatestAssistant={isLatestAssistant}
+                onFollowUp={onSelectSuggestion}
+              />
+            );
+          })}
           {sending && (
             <div className="flex justify-start">
               <div className="rounded-xl bg-white border border-slate-200 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
                 <span className="h-3.5 w-3.5 border-2 border-[#0057B8] border-t-transparent rounded-full animate-spin" />
-                <span>Searching indexed brochure vectors and synthesizing response...</span>
+                <span>Checking uploaded brochures...</span>
               </div>
             </div>
           )}

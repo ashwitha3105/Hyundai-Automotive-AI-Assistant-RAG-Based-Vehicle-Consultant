@@ -1,5 +1,6 @@
 import os
 import uuid
+from pathlib import Path
 from typing import List, Optional
 
 from sqlalchemy.orm import Session
@@ -185,3 +186,35 @@ def delete_document(db: Session, document_id: int, user_id: int) -> bool:
     db.delete(doc)
     db.commit()
     return True
+
+
+def load_sample_documents_for_user(db: Session, user_id: int) -> List[Document]:
+    candidate_dirs = [
+        Path(__file__).resolve().parents[3] / "sample_documents",
+        Path.cwd() / "sample_documents",
+        Path.cwd().parent / "sample_documents",
+    ]
+    sample_dir = next((d for d in candidate_dirs if d.is_dir()), None)
+    if sample_dir is None:
+        return []
+
+    existing_names = {
+        row[0]
+        for row in db.query(Document.filename).filter(Document.user_id == user_id).all()
+    }
+
+    created_docs: List[Document] = []
+    for pdf_path in sorted(sample_dir.glob("*.pdf")):
+        if pdf_path.name in existing_names:
+            continue
+        data = pdf_path.read_bytes()
+        doc = save_uploaded_document(
+            db=db,
+            user_id=user_id,
+            filename=pdf_path.name,
+            content_type="application/pdf",
+            data=data,
+        )
+        created_docs.append(doc)
+
+    return created_docs

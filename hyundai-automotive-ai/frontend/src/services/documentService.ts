@@ -41,6 +41,13 @@ export const documentService = {
     return URL.createObjectURL(data);
   },
 
+  async loadSamples(): Promise<{ loaded_count: number; documents: BrochureDocument[] }> {
+    const { data } = await api.post<{ loaded_count: number; documents: BrochureDocument[] }>(
+      '/documents/load-samples'
+    );
+    return data;
+  },
+
   async reprocess(documentId: number): Promise<BrochureDocument> {
     const { data } = await api.post<BrochureDocument>(`/documents/${documentId}/reprocess`);
     return data;
